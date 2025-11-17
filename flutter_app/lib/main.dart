@@ -12,6 +12,7 @@ import 'controllers/server_controller.dart';
 import 'services/storage_service.dart';
 import 'services/api_service.dart';
 import 'services/client_api_service.dart';
+import 'services/revenue_cat_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,6 +25,7 @@ void main() async {
 
   // Initialize services (in order of dependency)
   await Get.putAsync(() => StorageService().init());
+  await Get.putAsync(() => RevenueCatService().init());
   await Get.putAsync(() => ApiService().init());
   await Get.putAsync(() => ClientApiService().init());
 

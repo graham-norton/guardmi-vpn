@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../app/routes/app_routes.dart';
 import '../../controllers/auth_controller.dart';
+import '../../services/storage_service.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -22,6 +23,13 @@ class _SplashScreenState extends State<SplashScreen> {
     await Future.delayed(const Duration(seconds: 2));
 
     final authController = Get.find<AuthController>();
+    final storage = Get.find<StorageService>();
+
+    // Check onboarding completion first
+    if (!storage.hasCompletedOnboarding) {
+      Get.offAllNamed(AppRoutes.onboarding);
+      return;
+    }
 
     // Navigate based on auth status
     if (authController.isLoggedIn) {

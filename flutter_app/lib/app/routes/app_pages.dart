@@ -5,6 +5,8 @@ import '../../views/auth/signup_screen.dart';
 import '../../views/home/home_screen.dart';
 import '../../views/home/servers_screen.dart';
 import '../../views/home/upgrade_screen.dart';
+import '../screens/onboarding_screen.dart';
+import '../screens/paywall_screen.dart';
 import 'app_routes.dart';
 
 class AppPages {
@@ -12,6 +14,11 @@ class AppPages {
     GetPage(
       name: AppRoutes.splash,
       page: () => const SplashScreen(),
+      transition: Transition.fade,
+    ),
+    GetPage(
+      name: AppRoutes.onboarding,
+      page: () => OnboardingScreen(),
       transition: Transition.fade,
     ),
     GetPage(
@@ -37,6 +44,11 @@ class AppPages {
     GetPage(
       name: AppRoutes.upgrade,
       page: () => const UpgradeScreen(),
+      transition: Transition.upToDown,
+    ),
+    GetPage(
+      name: AppRoutes.paywall,
+      page: () => const PaywallScreen(),
       transition: Transition.upToDown,
     ),
   ];

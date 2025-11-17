@@ -15,6 +15,8 @@ class AppConstants {
   static const String keyIsLoggedIn = 'isLoggedIn';
   static const String keyUserData = 'userData';
   static const String keySelectedServer = 'selectedServer';
+  static const String keyOnboardingComplete = 'onboardingComplete';
+  static const String keyFirstLaunch = 'firstLaunch';
 
   // Premium pricing
   static const Map<String, dynamic> pricingPlans = {

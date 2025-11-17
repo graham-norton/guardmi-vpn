@@ -50,6 +50,20 @@ class StorageService extends GetxService {
     await _storage.remove(AppConstants.keySelectedServer);
   }
 
+  // Onboarding storage
+  bool get hasCompletedOnboarding => _storage.read(AppConstants.keyOnboardingComplete) ?? false;
+
+  Future<void> setOnboardingComplete(bool value) async {
+    await _storage.write(AppConstants.keyOnboardingComplete, value);
+  }
+
+  // First launch detection
+  bool get isFirstLaunch => _storage.read(AppConstants.keyFirstLaunch) ?? true;
+
+  Future<void> setFirstLaunch(bool value) async {
+    await _storage.write(AppConstants.keyFirstLaunch, value);
+  }
+
   // Clear all data
   Future<void> clearAll() async {
     await _storage.erase();

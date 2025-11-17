@@ -2,12 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../controllers/auth_controller.dart';
 import '../../app/constants/app_constants.dart';
+import '../../app/routes/app_routes.dart';
 
-class UpgradeScreen extends StatelessWidget {
+class UpgradeScreen extends StatefulWidget {
   const UpgradeScreen({super.key});
 
   @override
+  State<UpgradeScreen> createState() => _UpgradeScreenState();
+}
+
+class _UpgradeScreenState extends State<UpgradeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Redirect to new RevenueCat paywall
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Get.offNamed(AppRoutes.paywall);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    // Temporary loading screen while redirecting
     final authController = Get.find<AuthController>();
 
     return Scaffold(
