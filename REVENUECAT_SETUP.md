@@ -2,6 +2,18 @@
 
 This guide walks you through setting up RevenueCat for in-app purchases and subscriptions in the Guardmi VPN app.
 
+## Current Configuration ✅
+
+**Android (Production):**
+- Package Name: `com.vpn.newryn`
+- API Key: `goog_kETCMWUGkTlHtQhSDWCjSbAGPSy` ✅ Configured
+- Entitlement: `pro`
+- Status: **Ready for testing**
+
+**iOS (Pending):**
+- API Key: Not yet configured
+- Status: **Requires setup**
+
 ## Overview
 
 RevenueCat is integrated to handle:
@@ -55,13 +67,13 @@ RevenueCat is integrated to handle:
 
 ## 2. Create Entitlements & Offerings
 
-### Create Entitlement (Premium Access)
+### Create Entitlement (Pro Access)
 
 1. In RevenueCat dashboard, go to **Entitlements**
 2. Click **+ New**
 3. Create entitlement:
-   - Identifier: `premium`
-   - Display Name: `Premium Access`
+   - Identifier: `pro` ✅ (Currently configured)
+   - Display Name: `Pro Access`
 
 ### Create Products
 
@@ -92,7 +104,7 @@ RevenueCat is integrated to handle:
 4. Add packages:
    - **Monthly Package**: Link to `monthly_premium` product
    - **Annual Package**: Link to `annual_premium` product
-5. Attach entitlement `premium` to both packages
+5. Attach entitlement `pro` to both packages ✅
 
 ## 3. Update Flutter App Configuration
 
@@ -104,11 +116,12 @@ Edit `lib/services/revenue_cat_service.dart`:
 if (Platform.isIOS) {
   configuration = PurchasesConfiguration('appl_YOUR_ACTUAL_IOS_API_KEY');
 } else if (Platform.isAndroid) {
-  configuration = PurchasesConfiguration('goog_YOUR_ACTUAL_ANDROID_API_KEY');
+  // ✅ CONFIGURED
+  configuration = PurchasesConfiguration('goog_kETCMWUGkTlHtQhSDWCjSbAGPSy');
 }
 ```
 
-Replace `YOUR_ACTUAL_IOS_API_KEY` and `YOUR_ACTUAL_ANDROID_API_KEY` with keys from RevenueCat dashboard.
+**Android API key is already configured.** Replace iOS key when available.
 
 ### iOS Configuration
 
@@ -125,14 +138,16 @@ No additional configuration needed - RevenueCat handles everything!
 
 ### Android Configuration
 
-**File: `android/app/build.gradle`**
+**File: `android/app/build.gradle`** ✅ Configured
 
-Ensure minimum SDK version is 21+:
+Package name and SDK version:
 
 ```gradle
 android {
+    namespace "com.vpn.newryn"  // ✅ Set
     defaultConfig {
-        minSdkVersion 21  // Required for RevenueCat
+        applicationId "com.vpn.newryn"  // ✅ Set
+        minSdkVersion 21  // ✅ Required for RevenueCat
     }
 }
 ```

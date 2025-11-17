@@ -28,11 +28,11 @@ class RevenueCatService extends GetxService {
       PurchasesConfiguration configuration;
 
       if (Platform.isIOS) {
-        // iOS API Key - Replace with your RevenueCat iOS API key
+        // iOS API Key - Replace with your RevenueCat iOS API key when available
         configuration = PurchasesConfiguration('appl_YOUR_IOS_API_KEY');
       } else if (Platform.isAndroid) {
-        // Android API Key - Replace with your RevenueCat Android API key
-        configuration = PurchasesConfiguration('goog_YOUR_ANDROID_API_KEY');
+        // Android API Key - Production key for com.vpn.newryn
+        configuration = PurchasesConfiguration('goog_kETCMWUGkTlHtQhSDWCjSbAGPSy');
       } else {
         print('Unsupported platform for RevenueCat');
         return this;
@@ -86,9 +86,9 @@ class RevenueCatService extends GetxService {
   void _updatePremiumStatus(CustomerInfo info) {
     _customerInfo.value = info;
 
-    // Check if user has active premium entitlement
-    // The entitlement identifier should match your RevenueCat dashboard setup
-    final hasPremium = info.entitlements.active.containsKey('premium');
+    // Check if user has active pro entitlement
+    // The entitlement identifier 'pro' matches the RevenueCat dashboard setup
+    final hasPremium = info.entitlements.active.containsKey('pro');
 
     _isPremium.value = hasPremium;
     print('Premium status updated: $hasPremium');
@@ -162,22 +162,22 @@ class RevenueCatService extends GetxService {
   /// Get subscription details
   String? getSubscriptionExpirationDate() {
     final entitlements = _customerInfo.value?.entitlements.active;
-    if (entitlements == null || !entitlements.containsKey('premium')) {
+    if (entitlements == null || !entitlements.containsKey('pro')) {
       return null;
     }
 
-    final expirationDate = entitlements['premium']?.expirationDate;
+    final expirationDate = entitlements['pro']?.expirationDate;
     return expirationDate;
   }
 
   /// Check if user is on trial
   bool isOnTrial() {
     final entitlements = _customerInfo.value?.entitlements.active;
-    if (entitlements == null || !entitlements.containsKey('premium')) {
+    if (entitlements == null || !entitlements.containsKey('pro')) {
       return false;
     }
 
-    final periodType = entitlements['premium']?.periodType;
+    final periodType = entitlements['pro']?.periodType;
     return periodType == PeriodType.trial;
   }
 

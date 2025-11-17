@@ -23,7 +23,7 @@ if (flutterVersionName == null) {
 }
 
 android {
-    namespace "com.guardmi.app"
+    namespace "com.vpn.newryn"
     compileSdk flutter.compileSdkVersion
     ndkVersion flutter.ndkVersion
 
@@ -41,7 +41,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "com.guardmi.app"
+        applicationId "com.vpn.newryn"
         minSdk 21  // Required for V2Ray
         targetSdk flutter.targetSdkVersion
         versionCode flutterVersionCode.toInteger()
