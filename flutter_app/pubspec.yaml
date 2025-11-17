@@ -33,6 +33,7 @@ dependencies:
 
   # In-App Purchases & Subscriptions
   purchases_flutter: ^6.25.0
+  purchases_ui_flutter: ^6.25.0
 
   # Networking
   dio: ^5.4.0

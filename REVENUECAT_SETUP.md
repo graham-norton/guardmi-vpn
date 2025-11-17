@@ -106,6 +106,43 @@ RevenueCat is integrated to handle:
    - **Annual Package**: Link to `annual_premium` product
 5. Attach entitlement `pro` to both packages ✅
 
+### Configure RevenueCat Paywall (Remote UI) ✨
+
+The app now uses RevenueCat's built-in Paywall UI, which can be configured remotely without code changes!
+
+1. In RevenueCat dashboard, go to **Paywalls**
+2. Click **+ Create Paywall**
+3. Choose a template:
+   - **Standard**: Clean, minimal design
+   - **Bold**: Eye-catching with large CTAs
+   - **Minimalist**: Simple, text-focused
+   - **Feature List**: Detailed benefits
+
+4. Configure your paywall:
+   - **Title**: "Upgrade to Premium" or "Go Pro"
+   - **Subtitle**: Brief description of benefits
+   - **Call-to-Action**: "Start Free Trial" or "Subscribe Now"
+   - **Features**: List premium benefits (match `AppConstants.premiumFeatures`)
+     - No Ads
+     - Increase Connection Speed
+     - Protect your security
+     - Access to all server locations
+   - **Colors**: Match app theme (#00b59c for primary)
+   - **Fonts**: Choose from available options
+
+5. **Link to Offering**:
+   - Select your `default` offering
+   - Preview on iOS and Android
+
+6. **Publish**: Make it live (changes take effect immediately)
+
+**Benefits of Remote Paywall:**
+- ✅ No app updates needed for UI changes
+- ✅ A/B testing different designs
+- ✅ Real-time analytics
+- ✅ Optimized conversion rates
+- ✅ Localization support
+
 ## 3. Update Flutter App Configuration
 
 ### Update API Keys
@@ -122,6 +159,23 @@ if (Platform.isIOS) {
 ```
 
 **Android API key is already configured.** Replace iOS key when available.
+
+### Flutter Dependencies ✅ Configured
+
+The app includes both RevenueCat packages:
+
+```yaml
+dependencies:
+  purchases_flutter: ^6.25.0       # Core SDK
+  purchases_ui_flutter: ^6.25.0    # Paywall UI
+```
+
+**PaywallView** from `purchases_ui_flutter` provides:
+- Pre-built, customizable paywall UI
+- Automatic package display from offerings
+- Built-in purchase & restore flows
+- Native platform look and feel
+- Remote configuration from dashboard
 
 ### iOS Configuration
 
@@ -213,43 +267,73 @@ App Launch (Splash)
       → Not Logged In: Sign In Screen
 ```
 
-### Purchase Flow
+### Purchase Flow (RevenueCat Paywall) ✨
 
 ```
 User clicks "Go Premium"
-  → Navigate to Paywall Screen
-  → Load offerings from RevenueCat
-  → Display packages (Monthly, Annual)
-  → User selects package → Taps "Continue"
-  → RevenueCat handles purchase
-  → On success: Update premium status → Close paywall
-  → On cancel: Show "Maybe later" message
+  → Navigate to PaywallScreen
+  → RevenueCat PaywallView loads
+    → Fetches default offering from dashboard
+    → Displays remotely configured UI
+    → Shows packages (Monthly, Annual) with prices
+  → User selects package → Completes purchase
+  → RevenueCat handles entire purchase flow
+    → Store (App Store/Play Store) processes payment
+    → RevenueCat validates receipt
+    → Grants 'pro' entitlement
+  → onPurchaseCompleted callback
+    → Updates premium status automatically
+    → Closes paywall
+    → Shows "Welcome to Premium!" message
 ```
 
-### Restore Purchases
+**Key Features:**
+- UI configured remotely (no app updates needed)
+- Automatic price localization
+- Built-in restore purchases button
+- Native platform UI
+- All callbacks handled in PaywallScreen
+
+### Restore Purchases (Built into Paywall)
 
 ```
-User clicks "Restore Purchases"
-  → Call RevenueCatService.restorePurchases()
-  → RevenueCat validates receipts
-  → Updates premium status if valid purchase found
-  → Show success/failure message
+User taps "Restore Purchases" in PaywallView
+  → RevenueCat validates all receipts
+  → onRestoreCompleted callback
+    → If 'pro' entitlement found:
+      → Updates premium status
+      → Closes paywall
+      → Shows "Subscription restored!" message
+    → If no purchases:
+      → Shows "No purchases found" message
 ```
+
+**Note:** Restore button is built into RevenueCat Paywall UI
 
 ## 6. Production Checklist
 
 Before releasing to production:
 
+- [ ] **Configure RevenueCat Paywall** in dashboard
+  - [ ] Create paywall with chosen template
+  - [ ] Set title, subtitle, CTA
+  - [ ] List premium features
+  - [ ] Match app colors (#00b59c)
+  - [ ] Link to `default` offering
+  - [ ] Publish paywall
 - [ ] Replace test AdMob IDs with production IDs
 - [ ] Update RevenueCat API keys from dashboard
 - [ ] Create production in-app purchase products in stores
-- [ ] Link products to RevenueCat
+- [ ] Link products to RevenueCat with `pro` entitlement
 - [ ] Test purchases with real accounts (not sandbox)
+- [ ] Verify paywall displays correctly on both platforms
+- [ ] Test A/B variants (optional)
 - [ ] Verify webhook configuration (optional, for analytics)
 - [ ] Set up customer support email in App Store/Play Store
 - [ ] Test subscription renewal and cancellation
 - [ ] Test cross-platform subscription sharing
 - [ ] Verify entitlement logic in all premium features
+- [ ] Disable debug logging in RevenueCat (set to LogLevel.info)
 
 ## 7. Premium Features Gated
 
@@ -294,10 +378,30 @@ if (authController.isPremium) {
 ### Issue: Premium status not updating
 
 **Solution:**
-- Verify entitlement identifier is `premium` (exact match)
+- Verify entitlement identifier is `pro` (exact match) ✅
 - Check customer info in RevenueCat dashboard
 - Force refresh: call `restorePurchases()`
 - Check listener in AuthController
+
+### Issue: Paywall not displaying or showing blank screen
+
+**Solution:**
+- Ensure paywall is configured and published in RevenueCat dashboard
+- Verify paywall is linked to `default` offering
+- Check offering has packages with products attached
+- Verify products have `pro` entitlement
+- Check network connection
+- Look for errors in logs (purchases_ui_flutter)
+- Try different paywall template in dashboard
+
+### Issue: Paywall shows wrong prices or packages
+
+**Solution:**
+- Verify products in App Store/Play Store match RevenueCat
+- Check offering configuration in dashboard
+- Ensure products are active in stores
+- Clear app cache and restart
+- Check product IDs are correct
 
 ## 9. Analytics & Webhooks (Optional)
 
@@ -332,12 +436,25 @@ RevenueCat provides powerful analytics:
 
 ---
 
-**Status**: Configuration guide complete ✅
+**Status**: ✅ FULLY CONFIGURED with RevenueCat Paywall
+
+**Completed:**
+- ✅ Android API key configured (goog_kETCMWUGkTlHtQhSDWCjSbAGPSy)
+- ✅ Entitlement identifier set to 'pro'
+- ✅ Package name updated (com.vpn.newryn)
+- ✅ purchases_ui_flutter integrated
+- ✅ PaywallView implemented with callbacks
+- ✅ Remote paywall configuration ready
 
 **Next Steps**:
-1. Sign up for RevenueCat account
-2. Create products in App Store Connect and Google Play Console
-3. Configure entitlements and offerings
-4. Update API keys in the app
-5. Test with sandbox accounts
-6. Deploy to production
+1. **Configure Paywall in RevenueCat Dashboard** 🎨
+   - Go to Paywalls → Create Paywall
+   - Choose template and customize
+   - Link to `default` offering
+   - Publish
+2. Sign up for RevenueCat account (if not already done)
+3. Create products in App Store Connect and Google Play Console
+4. Configure entitlements and offerings with `pro` identifier
+5. Update iOS API key when available
+6. Test with sandbox accounts
+7. Deploy to production
