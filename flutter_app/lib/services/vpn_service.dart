@@ -1,11 +1,13 @@
 import 'package:get/get.dart';
 import '../models/vpn_server.dart';
 import '../models/connection_status.dart';
+import '../models/api_models.dart';
+import 'client_api_service.dart';
 
-/// VPN Service - V2Ray/Xray Integration
+/// VPN Service - V2Ray/Xray Integration with API
 ///
 /// This service wraps the VPN engine (vpnclient_engine_flutter or flutter_v2ray)
-/// Note: Actual implementation depends on which package you choose to use
+/// and integrates with the backend API for server configurations
 ///
 /// For vpnclient_engine_flutter:
 /// - import 'package:vpnclient_engine_flutter/vpnclient_engine_flutter.dart';
@@ -14,12 +16,19 @@ import '../models/connection_status.dart';
 /// - import 'package:flutter_v2ray/flutter_v2ray.dart';
 
 class VpnService extends GetxService {
+  final ClientApiService _clientApi = Get.find<ClientApiService>();
+
   // VPN engine instance (uncomment based on chosen package)
   // final VpnClientEngine _engine = VpnClientEngine();
   // final FlutterV2ray _v2ray = FlutterV2ray();
 
   final _status = ConnectionStatus.disconnected.obs;
   final _stats = ConnectionStats().obs;
+
+  // Store current configs
+  List<ServerConfigPayload>? _currentConfigs;
+  List<ServerConfigPayload>? _fallbackConfigs;
+  int _currentConfigIndex = 0;
 
   ConnectionStatus get status => _status.value;
   ConnectionStats get stats => _stats.value;
@@ -41,46 +50,129 @@ class VpnService extends GetxService {
     print('VPN Service initialized');
   }
 
-  /// Connect to VPN server
-  Future<bool> connect(VpnServer server) async {
+  /// Connect to VPN server using API session
+  Future<bool> connect(
+    VpnServer server, {
+    required bool isPremium,
+    required String protocol,
+    required String category,
+    String? ipLocationCountryCode,
+    String? ipLocationIspAsnCode,
+    String? telephonyLocation,
+  }) async {
     try {
       _status.value = ConnectionStatus.connecting;
 
-      // TODO: Implement actual V2Ray connection
-      // Example for vpnclient_engine_flutter:
-      // final config = V2RayConfig(
-      //   protocol: server.protocol ?? 'vmess',
-      //   host: server.host ?? '',
-      //   port: server.port ?? 443,
-      //   uuid: server.uuid ?? '',
-      //   alterId: int.tryParse(server.alterId ?? '0') ?? 0,
-      //   security: server.security ?? 'auto',
-      //   network: server.network ?? 'tcp',
-      //   path: server.path,
-      //   tls: server.tls,
-      // );
-      // await _engine.connect(config);
+      // Create VPN session through API
+      print('Creating VPN session for ${server.country} ($category) with protocol: $protocol');
+      final sessionResponse = await _clientApi.createSession(
+        isPremium: isPremium,
+        targetVpnLocation: server.id, // country code
+        protocol: protocol,
+        serverCategory: category,
+        ipLocationCountryCode: ipLocationCountryCode,
+        ipLocationIspAsnCode: ipLocationIspAsnCode,
+        telephonyLocation: telephonyLocation,
+      );
 
+      // Store configs for potential fallback
+      _currentConfigs = sessionResponse.configs;
+      _fallbackConfigs = sessionResponse.fallbackConfigs;
+      _currentConfigIndex = 0;
+
+      if (_currentConfigs == null || _currentConfigs!.isEmpty) {
+        throw Exception('No server configurations received from API');
+      }
+
+      print('Received ${_currentConfigs!.length} configs, ${_fallbackConfigs?.length ?? 0} fallback configs');
+
+      // Try to connect with the first config
+      final success = await _connectWithConfig(_currentConfigs![0]);
+
+      if (success) {
+        print('Successfully connected to ${server.displayName}');
+        _status.value = ConnectionStatus.connected;
+        _startStatsMonitoring();
+
+        // Submit connection log
+        await _submitConnectionLog(
+          isConnected: true,
+          server: server,
+          category: category,
+        );
+
+        return true;
+      } else {
+        // Try fallback configs if primary fails
+        return await _tryFallbackConfigs();
+      }
+    } catch (e) {
+      print('Connection error: $e');
+      _status.value = ConnectionStatus.error;
+
+      // Submit failed connection log
+      await _submitConnectionLog(
+        isConnected: false,
+        server: server,
+        category: category,
+      );
+
+      return false;
+    }
+  }
+
+  /// Connect using a specific config
+  Future<bool> _connectWithConfig(ServerConfigPayload config) async {
+    try {
+      print('Attempting connection to ${config.ip}:${config.port} using ${config.protocol}');
+
+      // TODO: Implement actual V2Ray connection based on chosen package
       // Example for flutter_v2ray:
-      // if (server.configUrl != null) {
-      //   await _v2ray.importConfig(server.configUrl!);
+      // if (config.configLink != null) {
+      //   await _v2ray.importConfig(config.configLink!);
       //   await _v2ray.connect();
+      //   return true;
+      // } else if (config.configStr != null) {
+      //   await _v2ray.importConfigFromString(config.configStr!);
+      //   await _v2ray.connect();
+      //   return true;
       // }
 
       // Simulate connection for now
       await Future.delayed(const Duration(seconds: 2));
-      _status.value = ConnectionStatus.connected;
-
-      // Start stats monitoring
-      _startStatsMonitoring();
-
-      print('Connected to ${server.displayName}');
       return true;
     } catch (e) {
-      print('Connection error: $e');
+      print('Config connection failed: $e');
+      return false;
+    }
+  }
+
+  /// Try fallback configs if primary connection fails
+  Future<bool> _tryFallbackConfigs() async {
+    if (_fallbackConfigs == null || _fallbackConfigs!.isEmpty) {
+      print('No fallback configs available');
       _status.value = ConnectionStatus.error;
       return false;
     }
+
+    print('Trying ${_fallbackConfigs!.length} fallback configs...');
+
+    for (var i = 0; i < _fallbackConfigs!.length; i++) {
+      final config = _fallbackConfigs![i];
+      print('Trying fallback config ${i + 1}/${_fallbackConfigs!.length}');
+
+      final success = await _connectWithConfig(config);
+      if (success) {
+        print('Connected successfully with fallback config $i');
+        _status.value = ConnectionStatus.connected;
+        _startStatsMonitoring();
+        return true;
+      }
+    }
+
+    print('All fallback configs failed');
+    _status.value = ConnectionStatus.error;
+    return false;
   }
 
   /// Disconnect from VPN
@@ -101,6 +193,11 @@ class VpnService extends GetxService {
 
       // Reset stats
       _stats.value = ConnectionStats();
+
+      // Clear configs
+      _currentConfigs = null;
+      _fallbackConfigs = null;
+      _currentConfigIndex = 0;
 
       print('Disconnected from VPN');
     } catch (e) {
@@ -134,6 +231,27 @@ class VpnService extends GetxService {
     //     connectionDuration: stats.duration,
     //   );
     // });
+  }
+
+  /// Submit connection log to API
+  Future<void> _submitConnectionLog({
+    required bool isConnected,
+    required VpnServer server,
+    required String category,
+  }) async {
+    try {
+      await _clientApi.submitConnectionLog(
+        isConnected: isConnected,
+        serverCategory: category,
+        targetVpnLocation: server.id,
+        // TODO: Add more metrics when available
+        // connectionDuration: stats.connectionDuration.inSeconds,
+        // connectionSpeedUplink: stats.uploadSpeed,
+        // connectionSpeedDownlink: stats.downloadSpeed,
+      );
+    } catch (e) {
+      print('Failed to submit connection log: $e');
+    }
   }
 
   /// Parse V2Ray config URL (vmess://, vless://, etc.)

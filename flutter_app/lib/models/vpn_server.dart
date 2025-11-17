@@ -86,6 +86,34 @@ class VpnServer {
     );
   }
 
+  // Create from API CountryCategoryMeta
+  factory VpnServer.fromCountryMeta(dynamic countryMeta, String category) {
+    return VpnServer(
+      id: countryMeta.countryCode ?? '',
+      country: countryMeta.countryName ?? '',
+      city: '', // API doesn't provide city
+      flagIcon: (countryMeta.countryCode as String?)?.toLowerCase() ?? '',
+      signalStrength: 4,
+      isPremium: countryMeta.isPremium ?? false,
+    );
+  }
+
+  // Create from API ServerConfigPayload
+  factory VpnServer.fromServerConfig(dynamic config) {
+    return VpnServer(
+      id: config.clientId ?? '',
+      country: config.targetVpnLocationName ?? '',
+      city: '',
+      flagIcon: (config.targetVpnLocationCode as String?)?.toLowerCase() ?? '',
+      signalStrength: 4,
+      isPremium: false,
+      protocol: config.protocol,
+      host: config.ip,
+      port: config.port,
+      configUrl: config.configLink ?? config.configStr,
+    );
+  }
+
   // Copy with
   VpnServer copyWith({
     String? id,

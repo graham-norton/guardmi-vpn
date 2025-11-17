@@ -10,6 +10,8 @@ import 'controllers/auth_controller.dart';
 import 'controllers/vpn_controller.dart';
 import 'controllers/server_controller.dart';
 import 'services/storage_service.dart';
+import 'services/api_service.dart';
+import 'services/client_api_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,8 +22,10 @@ void main() async {
   // Initialize GetStorage for local data persistence
   await GetStorage.init();
 
-  // Initialize services
+  // Initialize services (in order of dependency)
   await Get.putAsync(() => StorageService().init());
+  await Get.putAsync(() => ApiService().init());
+  await Get.putAsync(() => ClientApiService().init());
 
   // Initialize controllers
   Get.put(AuthController());
