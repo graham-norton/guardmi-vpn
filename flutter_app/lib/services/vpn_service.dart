@@ -1,26 +1,25 @@
 import 'package:get/get.dart';
+import 'package:vpnclient_engine_flutter/vpnclient_engine_flutter.dart';
 import '../models/vpn_server.dart';
 import '../models/connection_status.dart';
 import '../models/api_models.dart';
 import 'client_api_service.dart';
+import 'dart:async';
 
 /// VPN Service - V2Ray/Xray Integration with API
 ///
-/// This service wraps the VPN engine (vpnclient_engine_flutter or flutter_v2ray)
-/// and integrates with the backend API for server configurations
-///
-/// For vpnclient_engine_flutter:
-/// - import 'package:vpnclient_engine_flutter/vpnclient_engine_flutter.dart';
-///
-/// For flutter_v2ray:
-/// - import 'package:flutter_v2ray/flutter_v2ray.dart';
+/// This service wraps vpnclient_engine_flutter and integrates with
+/// the backend API for server configurations.
+/// Supports VLESS, VMess, WireGuard, and other V2Ray protocols.
 
 class VpnService extends GetxService {
   final ClientApiService _clientApi = Get.find<ClientApiService>();
 
-  // VPN engine instance (uncomment based on chosen package)
-  // final VpnClientEngine _engine = VpnClientEngine();
-  // final FlutterV2ray _v2ray = FlutterV2ray();
+  // VPN engine instance
+  final VpnClientEngine _engine = VpnClientEngine();
+
+  // Stats monitoring timer
+  Timer? _statsTimer;
 
   final _status = ConnectionStatus.disconnected.obs;
   final _stats = ConnectionStats().obs;
@@ -38,16 +37,42 @@ class VpnService extends GetxService {
 
   /// Initialize VPN engine
   Future<void> initialize() async {
-    // TODO: Initialize VPN engine when package is integrated
-    // Example for vpnclient_engine_flutter:
-    // await _engine.initialize(
-    //   appGroup: 'group.com.guardmi.vpn',
-    // );
+    try {
+      await _engine.initialize(
+        appGroup: 'group.com.guardmi.vpn', // iOS app group for VPN extension
+      );
 
-    // Example for flutter_v2ray:
-    // await _v2ray.initializeV2Ray();
+      // Listen to engine status changes
+      _engine.statusStream.listen((status) {
+        _updateStatus(status);
+      });
 
-    print('VPN Service initialized');
+      print('VPN Service initialized successfully');
+    } catch (e) {
+      print('VPN Service initialization error: $e');
+      // Continue anyway - some platforms may not need full init
+    }
+  }
+
+  /// Update connection status based on engine status
+  void _updateStatus(String engineStatus) {
+    switch (engineStatus.toLowerCase()) {
+      case 'connected':
+        _status.value = ConnectionStatus.connected;
+        break;
+      case 'connecting':
+        _status.value = ConnectionStatus.connecting;
+        break;
+      case 'disconnecting':
+        _status.value = ConnectionStatus.disconnecting;
+        break;
+      case 'disconnected':
+        _status.value = ConnectionStatus.disconnected;
+        _stopStatsMonitoring();
+        break;
+      default:
+        print('Unknown engine status: $engineStatus');
+    }
   }
 
   /// Connect to VPN server using API session
@@ -126,20 +151,29 @@ class VpnService extends GetxService {
     try {
       print('Attempting connection to ${config.ip}:${config.port} using ${config.protocol}');
 
-      // TODO: Implement actual V2Ray connection based on chosen package
-      // Example for flutter_v2ray:
-      // if (config.configLink != null) {
-      //   await _v2ray.importConfig(config.configLink!);
-      //   await _v2ray.connect();
-      //   return true;
-      // } else if (config.configStr != null) {
-      //   await _v2ray.importConfigFromString(config.configStr!);
-      //   await _v2ray.connect();
-      //   return true;
-      // }
+      // Prefer config_link (standard V2Ray URL format: vless://, vmess://, etc.)
+      String? configToUse = config.configLink ?? config.configStr;
 
-      // Simulate connection for now
-      await Future.delayed(const Duration(seconds: 2));
+      if (configToUse == null || configToUse.isEmpty) {
+        print('No valid config available for connection');
+        return false;
+      }
+
+      // Import config into V2Ray engine
+      final importSuccess = await _engine.importConfig(configToUse);
+      if (!importSuccess) {
+        print('Failed to import config');
+        return false;
+      }
+
+      // Connect using the imported config
+      final connectSuccess = await _engine.connect();
+      if (!connectSuccess) {
+        print('Failed to establish VPN connection');
+        return false;
+      }
+
+      print('Successfully connected to ${config.targetVpnLocationName}');
       return true;
     } catch (e) {
       print('Config connection failed: $e');
@@ -180,15 +214,12 @@ class VpnService extends GetxService {
     try {
       _status.value = ConnectionStatus.disconnecting;
 
-      // TODO: Implement actual disconnection
-      // Example for vpnclient_engine_flutter:
-      // await _engine.disconnect();
+      // Stop stats monitoring
+      _stopStatsMonitoring();
 
-      // Example for flutter_v2ray:
-      // await _v2ray.disconnect();
+      // Disconnect from V2Ray engine
+      await _engine.disconnect();
 
-      // Simulate disconnection
-      await Future.delayed(const Duration(seconds: 1));
       _status.value = ConnectionStatus.disconnected;
 
       // Reset stats
@@ -208,29 +239,48 @@ class VpnService extends GetxService {
 
   /// Test server latency (ping)
   Future<int> pingServer(VpnServer server) async {
-    // TODO: Implement actual ping
-    // Example for vpnclient_engine_flutter:
-    // final latency = await _engine.ping(server.host ?? '', server.port ?? 443);
-    // return latency;
+    try {
+      if (server.host != null && server.port != null) {
+        // Use engine's ping if available
+        final latency = await _engine.ping(server.host!, server.port!);
+        return latency;
+      }
+    } catch (e) {
+      print('Ping error: $e');
+    }
 
-    // Simulate ping based on signal strength
-    await Future.delayed(const Duration(milliseconds: 500));
+    // Fallback: estimate based on signal strength
     return (100 / server.signalStrength).round();
   }
 
   /// Start monitoring connection stats
   void _startStatsMonitoring() {
-    // TODO: Implement real-time stats monitoring
-    // Example:
-    // _engine.statsStream.listen((stats) {
-    //   _stats.value = ConnectionStats(
-    //     uploadSpeed: stats.uploadSpeed,
-    //     downloadSpeed: stats.downloadSpeed,
-    //     totalUpload: stats.totalUpload,
-    //     totalDownload: stats.totalDownload,
-    //     connectionDuration: stats.duration,
-    //   );
-    // });
+    // Cancel any existing timer
+    _stopStatsMonitoring();
+
+    // Poll stats every 2 seconds
+    _statsTimer = Timer.periodic(const Duration(seconds: 2), (_) async {
+      try {
+        final engineStats = await _engine.getStats();
+        if (engineStats != null) {
+          _stats.value = ConnectionStats(
+            uploadSpeed: engineStats['uploadSpeed'] as int? ?? 0,
+            downloadSpeed: engineStats['downloadSpeed'] as int? ?? 0,
+            totalUpload: engineStats['totalUpload'] as int? ?? 0,
+            totalDownload: engineStats['totalDownload'] as int? ?? 0,
+            connectionDuration: engineStats['duration'] as int? ?? 0,
+          );
+        }
+      } catch (e) {
+        print('Stats monitoring error: $e');
+      }
+    });
+  }
+
+  /// Stop monitoring connection stats
+  void _stopStatsMonitoring() {
+    _statsTimer?.cancel();
+    _statsTimer = null;
   }
 
   /// Submit connection log to API
@@ -256,10 +306,22 @@ class VpnService extends GetxService {
 
   /// Parse V2Ray config URL (vmess://, vless://, etc.)
   Future<VpnServer?> parseConfigUrl(String url) async {
-    // TODO: Implement config parsing
-    // Example for flutter_v2ray:
-    // final config = await _v2ray.parseUrl(url);
-    // return VpnServer.fromJson(config);
+    try {
+      final config = await _engine.parseConfig(url);
+      if (config != null) {
+        return VpnServer(
+          id: config['id'] as String? ?? '',
+          country: config['country'] as String? ?? 'Unknown',
+          city: config['city'] as String? ?? '',
+          host: config['host'] as String?,
+          port: config['port'] as int?,
+          protocol: config['protocol'] as String?,
+          configUrl: url,
+        );
+      }
+    } catch (e) {
+      print('Config parsing error: $e');
+    }
     return null;
   }
 
@@ -271,6 +333,7 @@ class VpnService extends GetxService {
 
   @override
   void onClose() {
+    _stopStatsMonitoring();
     disconnect();
     super.onClose();
   }

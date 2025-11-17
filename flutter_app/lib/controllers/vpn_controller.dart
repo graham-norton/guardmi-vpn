@@ -4,7 +4,9 @@ import '../models/connection_status.dart';
 import '../services/vpn_service.dart';
 import '../services/ad_service.dart';
 import '../services/storage_service.dart';
+import '../app/constants/api_constants.dart';
 import 'auth_controller.dart';
+import 'server_controller.dart';
 
 class VpnController extends GetxController {
   final VpnService _vpnService = Get.put(VpnService());
@@ -16,12 +18,14 @@ class VpnController extends GetxController {
   final Rx<VpnServer?> _currentServer = Rx<VpnServer?>(null);
   final Rx<ConnectionStats> _stats = ConnectionStats().obs;
   final RxBool _isLoading = false.obs;
+  final RxString _currentCategory = ApiConstants.categoryAutomatic.obs;
 
   ConnectionStatus get status => _status.value;
   VpnServer? get currentServer => _currentServer.value;
   ConnectionStats get stats => _stats.value;
   bool get isLoading => _isLoading.value;
   bool get isConnected => _status.value.isConnected;
+  String get currentCategory => _currentCategory.value;
 
   @override
   void onInit() {
@@ -55,6 +59,11 @@ class VpnController extends GetxController {
     }
   }
 
+  /// Set current server category
+  void setCategory(String category) {
+    _currentCategory.value = category;
+  }
+
   /// Connect to VPN
   Future<void> connect() async {
     if (_currentServer.value == null) {
@@ -85,23 +94,83 @@ class VpnController extends GetxController {
       }
     }
 
-    // Connect to VPN
-    _isLoading.value = true;
-    final success = await _vpnService.connect(_currentServer.value!);
-    _isLoading.value = false;
+    // Get best protocol for the selected server
+    final protocol = _getBestProtocol();
 
-    if (success) {
+    if (protocol == null) {
       Get.snackbar(
-        'Connected',
-        'Connected to ${_currentServer.value!.displayName}',
+        'Error',
+        'No compatible protocol found for this server',
         snackPosition: SnackPosition.BOTTOM,
       );
-    } else {
-      Get.snackbar(
-        'Connection Failed',
-        'Failed to connect to VPN server',
-        snackPosition: SnackPosition.BOTTOM,
+      return;
+    }
+
+    // Connect to VPN with API session
+    _isLoading.value = true;
+    try {
+      final success = await _vpnService.connect(
+        _currentServer.value!,
+        isPremium: isPremium,
+        protocol: protocol,
+        category: _currentCategory.value,
+        // TODO: Add user location detection
+        // ipLocationCountryCode: userCountryCode,
+        // ipLocationIspAsnCode: userIspAsn,
+        // telephonyLocation: telephonyCountry,
       );
+
+      _isLoading.value = false;
+
+      if (success) {
+        Get.snackbar(
+          'Connected',
+          'Connected to ${_currentServer.value!.displayName}',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: const Color(0xFF00b59c),
+          colorText: Colors.white,
+        );
+      } else {
+        Get.snackbar(
+          'Connection Failed',
+          'Failed to connect to VPN server. Please try again.',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
+      }
+    } catch (e) {
+      _isLoading.value = false;
+      Get.snackbar(
+        'Connection Error',
+        'An error occurred: ${e.toString()}',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+    }
+  }
+
+  /// Get best protocol for current server
+  String? _getBestProtocol() {
+    try {
+      final serverController = Get.find<ServerController>();
+      final countryCode = _currentServer.value!.id;
+
+      // Try to get best protocol from server controller
+      final protocol = serverController.getBestProtocolForCountry(countryCode);
+
+      if (protocol != null) {
+        return protocol;
+      }
+
+      // Fallback to default protocol if not found
+      print('No protocol found for $countryCode, using default');
+      return ApiConstants.protocolPingNetworkVlessV1;
+    } catch (e) {
+      print('Error getting protocol: $e');
+      // Ultimate fallback
+      return ApiConstants.protocolPingNetworkVlessV1;
     }
   }
 
