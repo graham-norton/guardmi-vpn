@@ -1,0 +1,75 @@
+name: guardmi_flutter
+description: A cross-platform VPN application with V2Ray/Xray protocol support
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State Management
+  get: ^4.6.6
+
+  # VPN Engine - V2Ray/Xray Support
+  vpnclient_engine_flutter: ^0.1.0
+
+  # Alternative V2Ray packages (choose one based on testing)
+  # flutter_v2ray: ^1.0.10
+  # flutter_vless: ^0.0.1
+
+  # Local Storage
+  shared_preferences: ^2.2.2
+  get_storage: ^2.1.1
+
+  # UI Components
+  cupertino_icons: ^1.0.6
+  flutter_svg: ^2.0.9
+
+  # Ads
+  google_mobile_ads: ^5.0.0
+
+  # In-App Purchases & Subscriptions
+  purchases_flutter: ^6.25.0
+  purchases_ui_flutter: ^6.25.0
+
+  # Networking
+  dio: ^5.4.0
+  connectivity_plus: ^5.0.2
+
+  # Onboarding
+  smooth_page_indicator: ^1.1.0
+  introduction_screen: ^3.1.14
+
+  # Utilities
+  intl: ^0.19.0
+  device_info_plus: ^10.0.1
+  flutter_launcher_icons: ^0.13.1
+  flutter_native_splash: ^2.3.9
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+    - assets/images/flags/
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/icon.png"
+  adaptive_icon_background: "#00b59c"
+  adaptive_icon_foreground: "assets/images/icon.png"
+
+flutter_native_splash:
+  color: "#00b59c"
+  image: assets/images/splash.png
+  android: true
+  ios: true
